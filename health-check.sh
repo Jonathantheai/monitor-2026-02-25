@@ -11,10 +11,26 @@ mkdir -p "$REPORT_DIR"
 
 # --- 系统资源 ---
 CPU_USED_PCT=$(python3 - <<'PY'
-import os
-load1=os.getloadavg()[0]
-cpus=os.cpu_count() or 1
-print(f"{load1/cpus*100:.2f}")
+import time
+
+def read_cpu():
+    with open('/proc/stat','r') as f:
+        fields=f.readline().strip().split()[1:]
+    vals=list(map(int, fields))
+    idle=vals[3] + (vals[4] if len(vals) > 4 else 0)
+    total=sum(vals)
+    return idle,total
+
+idle1,total1=read_cpu()
+time.sleep(0.5)
+idle2,total2=read_cpu()
+d_idle=idle2-idle1
+d_total=total2-total1
+if d_total <= 0:
+    print('0.00')
+else:
+    used=(1 - d_idle/d_total) * 100
+    print(f"{used:.2f}")
 PY
 )
 
